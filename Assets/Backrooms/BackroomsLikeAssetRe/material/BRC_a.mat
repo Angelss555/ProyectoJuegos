@@ -31,7 +31,7 @@ Material:
   m_LightmapFlags: 2
   m_EnableInstancingVariants: 0
   m_DoubleSidedGI: 0
-  m_CustomRenderQueue: -1
+  m_CustomRenderQueue: 2459
   stringTagMap:
     RenderType: TransparentCutout
   disabledShaderPasses:
@@ -85,7 +85,7 @@ Material:
     - _Metallic: 1
     - _NormalStr: 1.07
     - _QueueControl: 0
-    - _QueueOffset: 0
+    - _QueueOffset: 9
     - _ReceiveShadows: 1
     - _Roughness: 0.39
     - _SrcBlend: 1
@@ -96,6 +96,6 @@ Material:
     - _ZWriteControl: 0
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
-    - _EmissionColor: {r: 5.7965837, g: 8.063651, b: 9.533959, a: 1}
+    - _EmissionColor: {r: 12.728584, g: 12.728584, b: 12.728584, a: 1}
     - _UV_Tiling: {r: 9, g: 9, b: 0, a: 0}
   m_BuildTextureStacks: []
