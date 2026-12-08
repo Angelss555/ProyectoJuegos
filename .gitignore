@@ -1,10 +1,4 @@
-<<<<<<< Updated upstream
-=======
-# ========================================
-# UNITY - GITIGNORE
-# ========================================
 
->>>>>>> Stashed changes
 # Unity generated folders
 /[Ll]ibrary/
 /[Tt]emp/
@@ -16,30 +10,17 @@
 /[Mm]emoryCaptures/
 /[Rr]ecordings/
 
-<<<<<<< Updated upstream
 # Asset Store tools
 /[Aa]ssets/AssetStoreTools*
 
 # IDE files
-=======
-# Asset Store Tools
-/[Aa]ssets/AssetStoreTools*
-
-# Visual Studio / Rider / VS Code
->>>>>>> Stashed changes
 .vs/
 .vscode/
 .idea/
 .gradle/
 ExportedObj/
-<<<<<<< Updated upstream
 
 # Generated project files
-=======
-.consulo/
-
-# Generated IDE files
->>>>>>> Stashed changes
 *.csproj
 *.unityproj
 *.sln
@@ -56,69 +37,26 @@ ExportedObj/
 *.opendb
 *.VC.db
 
-<<<<<<< Updated upstream
 # Generated meta files
 *.pidb.meta
 *.pdb.meta
 *.mdb.meta
-/*.pdsc.meta
-
-# Unity3D Generated File Extensions
-*.unittest
-*.pyc
-
-# Crashlytics generated file
-crashlytics-build.properties
 
 # Unity crash reports
 sysinfo.txt
 
 # Build files
-=======
-# Unity generated meta files
-*.pidb.meta
-*.pdb.meta
-*.mdb.meta
-
-# Unity crash reports
-sysinfo.txt
-
-# Builds and packages
->>>>>>> Stashed changes
 *.apk
 *.aab
 *.unitypackage
 
-<<<<<<< Updated upstream
 # Operating system files
-=======
-# OS generated files
->>>>>>> Stashed changes
 .DS_Store
 Thumbs.db
 Desktop.ini
 
-<<<<<<< Updated upstream
 # Rider
 *.DotSettings.user
 
 # Addressables generated files
 /[Aa]ssets/[Aa]ddressable[Aa]ssets[Dd]ata/*/*.bin*
-
-=======
-# JetBrains Rider
-*.DotSettings.user
-
-# Addressables generated content
-/[Aa]ssets/[Aa]ddressable[Aa]ssets[Dd]ata/*/*.bin*
-
-# Temporary backups
-*.bak
-*.swp
-*.swo
-*~
-
-# IMPORTANT:
-# Keep Assets, Packages, ProjectSettings
-# and all necessary .meta files in Git.
->>>>>>> Stashed changes
