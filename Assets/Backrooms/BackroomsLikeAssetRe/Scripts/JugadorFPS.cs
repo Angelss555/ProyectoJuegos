@@ -4,9 +4,10 @@ using UnityEngine;
 public class JugadorFPS : MonoBehaviour
 {
     [Header("Movimiento")]
-    public float velocidadCaminar = 5f;
-    public float velocidadCorrer = 8.5f;
+    public float velocidadCaminar = 6f;
+    public float velocidadCorrer = 13f;
     public float gravedad = -15f;
+    public bool puedeCaminar = true;
 
     [Header("Cámara")]
     public Transform camaraJugador;
@@ -37,6 +38,8 @@ public class JugadorFPS : MonoBehaviour
         }
         transform.Rotate(Vector3.up * mouseX);
 
+        if (!puedeCaminar || !controller.enabled) return;
+
         float moverX = Input.GetAxis("Horizontal");
         float moverZ = Input.GetAxis("Vertical");
         float velocidadActual = Input.GetKey(KeyCode.LeftShift) ? velocidadCorrer : velocidadCaminar;
@@ -53,4 +56,3 @@ public class JugadorFPS : MonoBehaviour
         controller.Move(movimiento * Time.deltaTime);
     }
 }
-

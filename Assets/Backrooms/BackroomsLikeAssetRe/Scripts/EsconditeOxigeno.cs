@@ -3,83 +3,163 @@ using UnityEngine.UI;
 
 public class EsconditeOxigeno : MonoBehaviour
 {
+    [Header("Referencias")]
     public NextbotAI nextbot;
     public Slider barraOxigenoUI;
-    public float oxigenoMaximo = 18f;
-    private float oxigenoActual;
+    public Slider barraCO2UI;
+    public GameObject textoPresionaE;
 
-    private bool cercaDeEscondite = false;
+    [Header("Efecto Translúcido al Esconderse")]
+    public Material materialTranslucido;
+    private Material materialOriginalCasillero;
+    private MeshRenderer mallaCasilleroActual;
+
+    [Header("Configuración de Oxígeno, CO2 y Asfixia")]
+    public float oxigenoMaximo = 18f;
+    public float distanciaInteraccion = 2.5f;
+    public float dañoAsfixiaPorSegundo = 35f;
+    private float oxigenoActual;
+    private float acumuladorDaño = 0f;
+
     private bool estaEscondido = false;
-    private Transform puntoEscondite;
+    private GameObject casilleroCercano;
     private Vector3 posicionAnterior;
+
+    private CharacterController controller;
+    private JugadorFPS scriptMovimiento;
+    private SistemaSaludJugador sistemaSalud;
 
     void Start()
     {
         oxigenoActual = oxigenoMaximo;
+        controller = GetComponent<CharacterController>();
+        scriptMovimiento = GetComponent<JugadorFPS>();
+        sistemaSalud = GetComponent<SistemaSaludJugador>();
+
         if (barraOxigenoUI != null) barraOxigenoUI.gameObject.SetActive(false);
+        if (barraCO2UI != null) barraCO2UI.gameObject.SetActive(false);
+        if (textoPresionaE != null) textoPresionaE.SetActive(false);
     }
 
     void Update()
     {
-        if (cercaDeEscondite && Input.GetKeyDown(KeyCode.E))
+        if (!estaEscondido)
         {
-            AlternarEscondite();
-        }
+            BuscarCasilleroCercano();
 
-        if (estaEscondido)
+            if (casilleroCercano != null && Input.GetKeyDown(KeyCode.E))
+            {
+                EntrarAlEscondite();
+            }
+        }
+        else
         {
-            oxigenoActual -= Time.deltaTime;
-            if (barraOxigenoUI != null) barraOxigenoUI.value = oxigenoActual / oxigenoMaximo;
+            if (Input.GetKeyDown(KeyCode.E))
+            {
+                SalirDelEscondite();
+                return;
+            }
+
+            oxigenoActual = Mathf.Max(0f, oxigenoActual - Time.deltaTime);
+            float porcentajeOxigeno = Mathf.Clamp01(oxigenoActual / oxigenoMaximo);
+
+            if (barraOxigenoUI != null) barraOxigenoUI.value = porcentajeOxigeno;
+            if (barraCO2UI != null) barraCO2UI.value = 1f - porcentajeOxigeno;
 
             if (oxigenoActual <= 0f)
             {
-                SalirDelEscondite();
+                AplicarDañoAsfixia();
             }
         }
-        else if (oxigenoActual < oxigenoMaximo)
+
+        if (!estaEscondido && oxigenoActual < oxigenoMaximo)
         {
             oxigenoActual += Time.deltaTime * 3f;
         }
     }
 
-    void AlternarEscondite()
+    void AplicarDañoAsfixia()
     {
-        if (!estaEscondido)
+        acumuladorDaño += dañoAsfixiaPorSegundo * Time.deltaTime;
+        if (acumuladorDaño >= 1f)
         {
-            posicionAnterior = transform.position;
-            transform.position = puntoEscondite.position;
-            estaEscondido = true;
-            if (nextbot != null) nextbot.jugadorEscondido = true;
-            if (barraOxigenoUI != null) barraOxigenoUI.gameObject.SetActive(true);
+            int dañoEntero = Mathf.FloorToInt(acumuladorDaño);
+            acumuladorDaño -= dañoEntero;
+
+            if (sistemaSalud != null)
+            {
+                sistemaSalud.RecibirDaño(dañoEntero);
+            }
         }
-        else
+    }
+
+    void BuscarCasilleroCercano()
+    {
+        GameObject[] todosLosEscondites = GameObject.FindGameObjectsWithTag("Escondite");
+        GameObject masCercano = null;
+        float distanciaMinima = distanciaInteraccion;
+
+        foreach (GameObject escondite in todosLosEscondites)
         {
-            SalirDelEscondite();
+            float dist = Vector3.Distance(transform.position, escondite.transform.position);
+            if (dist <= distanciaMinima)
+            {
+                distanciaMinima = dist;
+                masCercano = escondite;
+            }
         }
+
+        casilleroCercano = masCercano;
+
+        if (textoPresionaE != null)
+        {
+            textoPresionaE.SetActive(casilleroCercano != null);
+        }
+    }
+
+    void EntrarAlEscondite()
+    {
+        posicionAnterior = transform.position;
+        acumuladorDaño = 0f;
+
+        Transform punto = casilleroCercano.transform.Find("Punto_Interior");
+        Transform destino = (punto != null) ? punto : casilleroCercano.transform;
+
+        if (controller != null) controller.enabled = false;
+        if (scriptMovimiento != null) scriptMovimiento.puedeCaminar = false;
+
+        transform.position = destino.position;
+        transform.rotation = destino.rotation;
+
+        mallaCasilleroActual = casilleroCercano.GetComponentInChildren<MeshRenderer>();
+        if (mallaCasilleroActual != null && materialTranslucido != null)
+        {
+            materialOriginalCasillero = mallaCasilleroActual.sharedMaterial;
+            mallaCasilleroActual.material = materialTranslucido;
+        }
+
+        estaEscondido = true;
+        if (nextbot != null) nextbot.jugadorEscondido = true;
+        if (barraOxigenoUI != null) barraOxigenoUI.gameObject.SetActive(true);
+        if (barraCO2UI != null) barraCO2UI.gameObject.SetActive(true);
+        if (textoPresionaE != null) textoPresionaE.SetActive(false);
     }
 
     void SalirDelEscondite()
     {
         transform.position = posicionAnterior;
+
+        if (controller != null) controller.enabled = true;
+        if (scriptMovimiento != null) scriptMovimiento.puedeCaminar = true;
+
+        if (mallaCasilleroActual != null && materialOriginalCasillero != null)
+        {
+            mallaCasilleroActual.material = materialOriginalCasillero;
+        }
+
         estaEscondido = false;
         if (nextbot != null) nextbot.jugadorEscondido = false;
         if (barraOxigenoUI != null) barraOxigenoUI.gameObject.SetActive(false);
-    }
-
-    private void OnTriggerEnter(Collider other)
-    {
-        if (other.CompareTag("Escondite"))
-        {
-            cercaDeEscondite = true;
-            puntoEscondite = other.transform;
-        }
-    }
-
-    private void OnTriggerExit(Collider other)
-    {
-        if (other.CompareTag("Escondite") && !estaEscondido)
-        {
-            cercaDeEscondite = false;
-        }
+        if (barraCO2UI != null) barraCO2UI.gameObject.SetActive(false);
     }
 }
