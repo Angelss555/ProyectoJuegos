@@ -1,134 +1,250 @@
 using UnityEngine;
 using UnityEngine.AI;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+using TMPro;
 
+[RequireComponent(typeof(NavMeshAgent))]
 public class NextbotAI : MonoBehaviour
 {
-    public enum Fase { NormalLetal, LentoTorpe, ModoFuria }
+    public enum Fase { NormalLetal, ModoBestia }
     public Fase faseActual = Fase.NormalLetal;
 
     [Header("Referencias")]
     public Transform jugador;
     public Transform[] puntosPatrulla;
+    public TMP_Text textoRelojUI;
+    public GameObject textoAvisoModoBestia;
+    public Volume volumenGlobal; // Arrastra aquí tu "Global Volume"
+    public MisionEscape misionEscape;
     private NavMeshAgent agente;
 
-    [Header("Tiempo de Partida")]
+    [Header("Filtro de Cámara y Luces (02:56 a 05:00)")]
+    public Color colorFiltroPantallaBestia = new Color(1f, 0.25f, 0.25f); // Tinte rojo en la cámara
+    public Color colorLuzFuria = new Color(0.85f, 0.05f, 0.05f); // Rojo sangre en luces
+    private ColorAdjustments colorAdjustments;
+    private Light[] lucesDelMapa;
+    private Color[] coloresOriginalesLuces;
+    private float[] intensidadesOriginalesLuces;
+    private bool enModoBestiaVisual = false;
+    private float timerParpadeo = 0f;
+
+    [Header("Tiempo de Partida (en segundos)")]
     public float tiempoPartida = 0f;
+    private bool sobrevivio5Minutos = false;
 
     [Header("Estado de Escondite y Ataque")]
     public bool jugadorEscondido = false;
     private bool estabaEscondidoAntes = false;
     private float cooldownAtaque = 0f;
-    private float velocidadActual = 7.5f;
+    private int indicePatrulla = 0;
 
     void Start()
     {
         agente = GetComponent<NavMeshAgent>();
-        agente.autoBraking = false;
-        IrPuntoAleatorio();
+        ElegirPuntoRandom();
+
+        if (volumenGlobal != null && volumenGlobal.profile != null)
+        {
+            volumenGlobal.profile.TryGet(out colorAdjustments);
+            if (colorAdjustments != null)
+            {
+                colorAdjustments.postExposure.value = 0f;
+                colorAdjustments.colorFilter.value = Color.white;
+            }
+        }
+
+        lucesDelMapa = FindObjectsOfType<Light>();
+        coloresOriginalesLuces = new Color[lucesDelMapa.Length];
+        intensidadesOriginalesLuces = new float[lucesDelMapa.Length];
+
+        for (int i = 0; i < lucesDelMapa.Length; i++)
+        {
+            coloresOriginalesLuces[i] = lucesDelMapa[i].color;
+            intensidadesOriginalesLuces[i] = lucesDelMapa[i].intensity;
+        }
+
+        if (textoAvisoModoBestia != null)
+        {
+            textoAvisoModoBestia.SetActive(false);
+        }
     }
 
     void Update()
     {
+        if (sobrevivio5Minutos) return;
+
         tiempoPartida += Time.deltaTime;
         if (cooldownAtaque > 0) cooldownAtaque -= Time.deltaTime;
 
+        ActualizarRelojUI();
         ActualizarFasePorTiempo();
-        ComportamientoMovimiento();
+
+        if (!sobrevivio5Minutos)
+        {
+            MoverConNavMesh();
+        }
+    }
+
+    void ActualizarRelojUI()
+    {
+        if (textoRelojUI == null) return;
+
+        float tiempoTope = Mathf.Min(tiempoPartida, 300f);
+        int minutos = Mathf.FloorToInt(tiempoTope / 60f);
+        int segundos = Mathf.FloorToInt(tiempoTope % 60f);
+        textoRelojUI.text = string.Format("Tiempo: {0:00}:{1:00}", minutos, segundos);
+
+        if (tiempoPartida >= 180f && tiempoPartida < 300f)
+        {
+            textoRelojUI.color = Color.red;
+        }
+        else
+        {
+            textoRelojUI.color = Color.white;
+        }
     }
 
     void ActualizarFasePorTiempo()
     {
-        if (tiempoPartida < 150f)
+        // 1. De 00:00 a 02:56 (0 a 176s): Todo normal
+        if (tiempoPartida < 176f)
         {
             faseActual = Fase.NormalLetal;
-            velocidadActual = 7.5f;
-            agente.angularSpeed = 360f;
+            agente.speed = 7.5f;
+            CambiarAmbienteFuria(false);
+            if (colorAdjustments != null)
+            {
+                colorAdjustments.postExposure.value = 0f;
+                colorAdjustments.colorFilter.value = Color.white;
+            }
         }
-        else if (tiempoPartida >= 150f && tiempoPartida < 180f)
+        // 2. De 02:56 a 03:00 (176 a 180s): Apagón a negro unos segundos antes del Modo Bestia
+        else if (tiempoPartida >= 176f && tiempoPartida < 180f)
         {
-            faseActual = Fase.LentoTorpe;
-            velocidadActual = 2.5f;
-            agente.angularSpeed = 60f;
+            faseActual = Fase.NormalLetal;
+            agente.speed = 7.5f;
+            if (colorAdjustments != null)
+            {
+                float t = (tiempoPartida - 176f) / 4f; // De 0 a 1 en 4 segundos
+                colorAdjustments.postExposure.value = Mathf.Lerp(0f, -10f, t);
+            }
         }
+        // 3. De 03:00 a 05:00 (180 a 300s): MODO BESTIA (Cámara roja + luces parpadeando)
+        else if (tiempoPartida >= 180f && tiempoPartida < 300f)
+        {
+            faseActual = Fase.ModoBestia;
+            agente.speed = 12.5f;
+            CambiarAmbienteFuria(true);
+            EfectoParpadeoBestia();
+        }
+        // 4. Al llegar a 05:00 (300s): Todo vuelve a la normalidad, desaparece Firebrand y sale la llave
         else
         {
-            faseActual = Fase.ModoFuria;
-            velocidadActual = 12f;
-            agente.angularSpeed = 500f;
+            sobrevivio5Minutos = true;
+            CambiarAmbienteFuria(false);
+            if (colorAdjustments != null)
+            {
+                colorAdjustments.postExposure.value = 0f;
+                colorAdjustments.colorFilter.value = Color.white;
+            }
+
+            if (misionEscape != null)
+            {
+                misionEscape.ActivarLlavePorTiempo();
+            }
+            gameObject.SetActive(false);
         }
-        agente.speed = velocidadActual;
     }
 
-    void ComportamientoMovimiento()
+    void CambiarAmbienteFuria(bool activar)
     {
-        if (jugador == null) return;
+        if (enModoBestiaVisual == activar) return;
+        enModoBestiaVisual = activar;
 
-        // Si el jugador acaba de entrar a un casillero, elige un destino random
-        if (jugadorEscondido && !estabaEscondidoAntes)
+        if (textoAvisoModoBestia != null)
         {
-            IrPuntoAleatorio();
-        }
-        estabaEscondidoAntes = jugadorEscondido;
-
-        // Mientras está escondido, patrulla puntos aleatorios
-        if (jugadorEscondido)
-        {
-            if (agente.isOnNavMesh && !agente.pathPending && agente.remainingDistance < 1.5f)
-            {
-                IrPuntoAleatorio();
-            }
-            return;
+            textoAvisoModoBestia.SetActive(activar);
         }
 
-        // Busca el punto válido más cercano en un radio amplio de 15 metros (para ventanas y bordes)
-        Vector3 destinoFinal = jugador.position;
-        NavMeshHit hit;
-        if (NavMesh.SamplePosition(jugador.position, out hit, 15.0f, NavMesh.AllAreas))
+        if (colorAdjustments != null)
         {
-            destinoFinal = hit.position;
+            colorAdjustments.postExposure.value = 0f;
+            colorAdjustments.colorFilter.value = activar ? colorFiltroPantallaBestia : Color.white;
         }
 
-        if (agente.isOnNavMesh)
+        if (lucesDelMapa == null) return;
+
+        for (int i = 0; i < lucesDelMapa.Length; i++)
         {
-            if (faseActual == Fase.LentoTorpe)
+            if (lucesDelMapa[i] != null)
             {
-                if (Random.value < 0.05f) agente.SetDestination(destinoFinal);
+                lucesDelMapa[i].color = activar ? colorLuzFuria : coloresOriginalesLuces[i];
+                lucesDelMapa[i].intensity = intensidadesOriginalesLuces[i];
+                lucesDelMapa[i].enabled = true;
             }
-            else
+        }
+    }
+
+    void EfectoParpadeoBestia()
+    {
+        timerParpadeo -= Time.deltaTime;
+        if (timerParpadeo <= 0f)
+        {
+            timerParpadeo = Random.Range(0.06f, 0.25f);
+            bool encendidas = Random.value > 0.25f;
+
+            // Parpadea tanto las luces del techo como la exposición de la cámara
+            if (colorAdjustments != null)
             {
-                agente.SetDestination(destinoFinal);
+                colorAdjustments.postExposure.value = encendidas ? 0f : -3.5f;
             }
 
-            // Respaldo antibloqueo: si se queda quieto frente a una ventana o borde, lo mueve directo
-            if (!agente.pathPending && agente.velocity.sqrMagnitude < 0.05f)
+            if (lucesDelMapa != null)
             {
-                Vector3 dir = (destinoFinal - transform.position);
-                dir.y = 0f;
-                if (dir.sqrMagnitude > 0.1f)
+                for (int i = 0; i < lucesDelMapa.Length; i++)
                 {
-                    agente.Move(dir.normalized * velocidadActual * Time.deltaTime);
+                    if (lucesDelMapa[i] != null)
+                    {
+                        lucesDelMapa[i].enabled = encendidas;
+                    }
                 }
             }
         }
     }
 
-    void IrPuntoAleatorio()
+    void MoverConNavMesh()
     {
-        if (!agente.isOnNavMesh) return;
+        if (jugador == null || !agente.isOnNavMesh) return;
 
-        if (puntosPatrulla != null && puntosPatrulla.Length > 0)
+        if (jugadorEscondido && !estabaEscondidoAntes)
         {
-            int indice = Random.Range(0, puntosPatrulla.Length);
-            agente.SetDestination(puntosPatrulla[indice].position);
+            ElegirPuntoRandom();
+        }
+        estabaEscondidoAntes = jugadorEscondido;
+
+        if (jugadorEscondido)
+        {
+            if (puntosPatrulla != null && puntosPatrulla.Length > 0)
+            {
+                if (!agente.pathPending && agente.remainingDistance < 1.5f)
+                {
+                    ElegirPuntoRandom();
+                }
+                agente.SetDestination(puntosPatrulla[indicePatrulla].position);
+            }
         }
         else
         {
-            Vector3 direccionRandom = Random.insideUnitSphere * 30f + transform.position;
-            NavMeshHit hit;
-            if (NavMesh.SamplePosition(direccionRandom, out hit, 30f, NavMesh.AllAreas))
-            {
-                agente.SetDestination(hit.position);
-            }
+            agente.SetDestination(jugador.position);
+        }
+    }
+
+    void ElegirPuntoRandom()
+    {
+        if (puntosPatrulla != null && puntosPatrulla.Length > 0)
+        {
+            indicePatrulla = Random.Range(0, puntosPatrulla.Length);
         }
     }
 
@@ -137,25 +253,23 @@ public class NextbotAI : MonoBehaviour
         if (!other.CompareTag("Player") || jugadorEscondido || cooldownAtaque > 0) return;
 
         SistemaSaludJugador salud = other.GetComponent<SistemaSaludJugador>();
+        JugadorFPS fps = other.GetComponent<JugadorFPS>();
         if (salud == null) return;
 
         if (faseActual == Fase.NormalLetal)
         {
             salud.RecibirDaño(100);
         }
-        else if (faseActual == Fase.LentoTorpe)
+        else
         {
-            salud.RecibirDaño(15);
-            cooldownAtaque = 2f;
-        }
-        else if (faseActual == Fase.ModoFuria)
-        {
-            if (Random.value > 0.5f)
+            salud.RecibirDaño(20);
+            cooldownAtaque = 0.85f;
+
+            if (fps != null)
             {
-                salud.RecibirDaño(12);
+                Vector3 direccionEmpuje = (other.transform.position - transform.position);
+                fps.AplicarEmbestida(direccionEmpuje, 15f);
             }
-            cooldownAtaque = 1.2f;
         }
     }
 }
-

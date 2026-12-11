@@ -17,8 +17,9 @@ public class EsconditeOxigeno : MonoBehaviour
     [Header("Configuración de Oxígeno, CO2 y Asfixia")]
     public float oxigenoMaximo = 18f;
     public float distanciaInteraccion = 2.5f;
-    public float dañoAsfixiaPorSegundo = 35f;
+    public float dañoAsfixiaPorSegundo = 40f; // Baja los 100 de vida en 2.5 segundos sin aire
     private float oxigenoActual;
+    private float tiempoEncerrado = 0f;
     private float acumuladorDaño = 0f;
 
     private bool estaEscondido = false;
@@ -43,6 +44,9 @@ public class EsconditeOxigeno : MonoBehaviour
 
     void Update()
     {
+        // Si ya murió, detiene el control de escondite
+        if (sistemaSalud != null && sistemaSalud.vidaActual <= 0) return;
+
         if (!estaEscondido)
         {
             BuscarCasilleroCercano();
@@ -54,18 +58,21 @@ public class EsconditeOxigeno : MonoBehaviour
         }
         else
         {
+            // Puedes salir manualmente con E mientras sigas vivo
             if (Input.GetKeyDown(KeyCode.E))
             {
                 SalirDelEscondite();
                 return;
             }
 
+            tiempoEncerrado += Time.deltaTime;
             oxigenoActual = Mathf.Max(0f, oxigenoActual - Time.deltaTime);
             float porcentajeOxigeno = Mathf.Clamp01(oxigenoActual / oxigenoMaximo);
 
             if (barraOxigenoUI != null) barraOxigenoUI.value = porcentajeOxigeno;
             if (barraCO2UI != null) barraCO2UI.value = 1f - porcentajeOxigeno;
 
+            // Se queda adentro perdiendo vida por el CO2 hasta morir
             if (oxigenoActual <= 0f)
             {
                 AplicarDañoAsfixia();
@@ -120,6 +127,7 @@ public class EsconditeOxigeno : MonoBehaviour
     void EntrarAlEscondite()
     {
         posicionAnterior = transform.position;
+        tiempoEncerrado = 0f;
         acumuladorDaño = 0f;
 
         Transform punto = casilleroCercano.transform.Find("Punto_Interior");
@@ -148,6 +156,7 @@ public class EsconditeOxigeno : MonoBehaviour
     void SalirDelEscondite()
     {
         transform.position = posicionAnterior;
+        tiempoEncerrado = 0f;
 
         if (controller != null) controller.enabled = true;
         if (scriptMovimiento != null) scriptMovimiento.puedeCaminar = true;
@@ -161,5 +170,20 @@ public class EsconditeOxigeno : MonoBehaviour
         if (nextbot != null) nextbot.jugadorEscondido = false;
         if (barraOxigenoUI != null) barraOxigenoUI.gameObject.SetActive(false);
         if (barraCO2UI != null) barraCO2UI.gameObject.SetActive(false);
+    }
+
+    public bool EstaEscondido()
+    {
+        return estaEscondido;
+    }
+
+    public float TiempoEncerrado()
+    {
+        return tiempoEncerrado;
+    }
+
+    public float PorcentajeOxigeno()
+    {
+        return Mathf.Clamp01(oxigenoActual / oxigenoMaximo);
     }
 }
