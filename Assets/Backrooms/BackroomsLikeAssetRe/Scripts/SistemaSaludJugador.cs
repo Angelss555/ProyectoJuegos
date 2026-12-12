@@ -11,6 +11,10 @@ public class SistemaSaludJugador : MonoBehaviour
     public int vidaActual;
     private bool estaMuerto = false;
 
+    [Header("Sonido de Daño")]
+    public AudioSource audioEfectos;
+    public AudioClip sonidoDaño;
+
     [Header("Interfaz UI")]
     public Slider barraVidaUI;
     public TMP_Text textoVidaUI;
@@ -29,6 +33,12 @@ public class SistemaSaludJugador : MonoBehaviour
     public void RecibirDaño(int cantidad)
     {
         if (estaMuerto) return;
+
+        // Reproduce el sonido de daño cada vez que te golpean
+        if (audioEfectos != null && sonidoDaño != null)
+        {
+            audioEfectos.PlayOneShot(sonidoDaño);
+        }
 
         vidaActual -= cantidad;
         vidaActual = Mathf.Clamp(vidaActual, 0, vidaMaxima);
@@ -56,14 +66,12 @@ public class SistemaSaludJugador : MonoBehaviour
     {
         estaMuerto = true;
 
-        // 1. Bloquea el movimiento y la rotación normal del ratón
         if (scriptMovimiento != null)
         {
             scriptMovimiento.puedeCaminar = false;
             scriptMovimiento.enabled = false;
         }
 
-        // 2. Anima la caída de la cabeza/cámara hacia el suelo durante 1.5 segundos
         float duracionCaida = 1.5f;
         float tiempo = 0f;
 
@@ -71,7 +79,7 @@ public class SistemaSaludJugador : MonoBehaviour
         Vector3 posSuelo = new Vector3(posInicial.x, -0.5f, posInicial.z);
 
         Quaternion rotInicial = (camaraJugador != null) ? camaraJugador.localRotation : Quaternion.identity;
-        Quaternion rotDesmayo = Quaternion.Euler(75f, 0f, 35f); // Cabeza inclinada de lado en el piso
+        Quaternion rotDesmayo = Quaternion.Euler(75f, 0f, 35f);
 
         while (tiempo < duracionCaida)
         {
@@ -86,7 +94,6 @@ public class SistemaSaludJugador : MonoBehaviour
             yield return null;
         }
 
-        // 3. Espera medio segundo en el suelo y reinicia (o carga tu escena de Game Over)
         yield return new WaitForSeconds(0.5f);
         SceneManager.LoadScene(SceneManager.GetActiveScene().name);
     }
