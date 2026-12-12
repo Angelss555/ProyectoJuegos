@@ -12,7 +12,6 @@ Material:
   m_Parent: {fileID: 2100000, guid: 33e92b212d568b844ae30511d6c23987, type: 2}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords:
-  - _CUSTOMWIND_ON
   - _TRANSLUCENCYONOFF_ON
   m_InvalidKeywords:
   - _ALPHAPREMULTIPLY_ON
@@ -34,8 +33,12 @@ Material:
     m_Ints: []
     m_Floats:
     - _CUSTOMCOLORSTINTING: 1
+    - _CUSTOMWIND: 0
     - _Gradient: 1.55
     - _GradientPower: 2.27
+    - _WindDensity: 0
+    - _WindMovement: 0
+    - _WindStrength: 0
     m_Colors:
     - _GroundColor: {r: 0.028686337, g: 0.19245279, b: 0.059879947, a: 0.2509804}
     - _TopColor: {r: 0, g: 0.34901962, b: 0.0017377321, a: 1}

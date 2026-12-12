@@ -12,7 +12,6 @@ Material:
   m_Parent: {fileID: 2100000, guid: 33e92b212d568b844ae30511d6c23987, type: 2}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords:
-  - _CUSTOMWIND_ON
   - _TRANSLUCENCYONOFF_ON
   m_InvalidKeywords:
   - _ALPHAPREMULTIPLY_ON
@@ -31,6 +30,10 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
-    m_Floats: []
+    m_Floats:
+    - _CUSTOMWIND: 0
+    - _WindDensity: 0
+    - _WindMovement: 0
+    - _WindStrength: 0
     m_Colors: []
   m_BuildTextureStacks: []
