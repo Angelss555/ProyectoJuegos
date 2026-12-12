@@ -1,12 +1,7 @@
 using UnityEngine;
 
-/// <summary>
-/// Bloquea/desbloquea el control del jugador (movimiento y cámara) durante
-/// cinemáticas, y lo teletransporta sin que el CharacterController lo devuelva.
-/// </summary>
 public static class PlayerControlLock
 {
-    // Scripts del jugador que se apagan durante la cinemática
     private static readonly string[] ControlScripts =
     {
         "PlayerMovement", "MouseLook", "HeadBob", "PlayerCrouchCamera"

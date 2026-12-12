@@ -1,6 +1,5 @@
 using UnityEngine;
 
-/// <summary>Parpadeo suave para antorchas, faroles y cristales.</summary>
 [RequireComponent(typeof(Light))]
 public class LightFlicker : MonoBehaviour
 {

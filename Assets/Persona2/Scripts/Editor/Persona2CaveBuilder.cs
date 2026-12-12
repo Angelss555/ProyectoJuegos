@@ -5,20 +5,11 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-/// <summary>
-/// Menú "Persona 2" en la barra de Unity.
-/// Construye en la escena abierta (CAMPALT):
-///   - Interior de la cueva (túneles del paquete Mine + sala del portal)
-///   - Cinemática al llegar a la entrada (trigger + tomas de cámara)
-///   - Teleporter hacia Backrooms
-/// Todo queda dentro de un objeto "P2_Cueva" que se puede borrar y volver a generar.
-/// </summary>
 public static class Persona2CaveBuilder
 {
     const string ROOT = "P2_Cueva";
     const string MAT_FOLDER = "Assets/Persona2/Materials";
 
-    // Prefabs del proyecto (si alguno no existe se usa un cubo/esfera en su lugar)
     const string P_TUNNEL1 = "Assets/Mine/Prefabs/Base/Tunnel1.prefab";
     const string P_TUNNEL2 = "Assets/Mine/Prefabs/Base/Tunnel2.prefab";
     const string P_TUNNEL3 = "Assets/Mine/Prefabs/Base/Tunnel3.prefab";
@@ -35,10 +26,8 @@ public static class Persona2CaveBuilder
     const string M_STONE = "Assets/Mine/Models/Base/Materials/Stone.mat";
     const string M_PIEDRA = "Assets/Materials/Piedra.mat";
 
-    const float PIECE_LEN = 12f;   // largo de cada túnel del paquete Mine
-    const int TUNNEL_PIECES = 5;   // 5 x 12 = 60 m de túnel
-
-    // ───────────────────────────── MENÚ ─────────────────────────────
+    const float PIECE_LEN = 12f;
+    const int TUNNEL_PIECES = 5;
 
     [MenuItem("Persona 2/Construir cueva completa (interior + cinemática + portal)", priority = 1)]
     public static void BuildAll()
@@ -133,8 +122,6 @@ public static class Persona2CaveBuilder
         if (old) Undo.DestroyObjectImmediate(old);
     }
 
-    // ─────────────────────────── INTERIOR ───────────────────────────
-
     static Transform BuildInterior(Transform root, Vector3 O, out Transform portalRoot)
     {
         var rnd = new System.Random(7);
@@ -145,7 +132,6 @@ public static class Persona2CaveBuilder
                          ?? AssetDatabase.LoadAssetAtPath<Material>(M_PIEDRA)
                          ?? GetMat("P2_Roca", new Color(0.3f, 0.28f, 0.26f), Color.black);
 
-        // 1) Túneles en línea recta (+Z)
         var tunnels = Child(interior, "Tuneles");
         string[] seq = { P_TUNNEL1, P_TUNNEL2, P_TUNNEL3, P_TUNNEL1, P_TUNNEL2 };
         for (int i = 0; i < TUNNEL_PIECES; i++)
@@ -153,14 +139,12 @@ public static class Persona2CaveBuilder
             var go = Spawn(seq[i % seq.Length], tunnels, O + new Vector3(0, 0, PIECE_LEN * i + PIECE_LEN / 2f), 0f, 1f);
             if (go.GetComponentInChildren<Collider>() == null) AddMeshColliders(go);
         }
-        float tunnelEnd = PIECE_LEN * TUNNEL_PIECES; // 60
+        float tunnelEnd = PIECE_LEN * TUNNEL_PIECES;
 
-        // Tapa del inicio (detrás de donde aparece el jugador)
         Box(interior, "Pared_Inicio", O + new Vector3(0, 2.5f, -0.3f), new Vector3(8, 7, 0.6f), stone);
         SpawnRock(P_ROCK1, interior, O + new Vector3(-1.1f, 0, 0.8f), rnd, 1.1f, Vector3.forward);
         SpawnRock(P_ROCK2, interior, O + new Vector3(1.1f, 0, 0.9f), rnd, 1.1f, Vector3.forward);
 
-        // 2) Utilería del túnel
         var props = Child(interior, "Utileria");
         Spawn(P_CRATE, props, O + new Vector3(1.2f, 0, 4f), 20f, 1f);
         Spawn(P_CRATE, props, O + new Vector3(1.3f, 0, 5.2f), -10f, 1f);
@@ -170,11 +154,10 @@ public static class Persona2CaveBuilder
         for (float z = 9; z < tunnelEnd - 2; z += 4.5f)
         {
             float side = rnd.NextDouble() > 0.5 ? 1f : -1f;
-            // mirando hacia el centro del túnel: el lado hueco queda contra la pared
+
             SpawnRock(ores[rnd.Next(ores.Length)], props, O + new Vector3(1.3f * side, 0, z), rnd, 0.7f, new Vector3(-side, 0, 0));
         }
 
-        // Faroles colgados cada 10 m, alternando lado
         var lights = Child(interior, "Luces");
         int n = 0;
         for (float z = 5; z < tunnelEnd; z += 10f, n++)
@@ -184,10 +167,8 @@ public static class Persona2CaveBuilder
             EnsureLight(lan, new Color(1f, 0.68f, 0.35f), 1.6f, 9f, flicker: true);
         }
 
-        // 3) Sala del portal
         portalRoot = BuildPortalRoom(interior, O, tunnelEnd, stone, rnd);
 
-        // 4) Zona oscura (niebla) que cubre todo el interior
         var zone = Child(interior, "Zona_Cueva");
         zone.position = O + new Vector3(0, 4, (tunnelEnd + 26) / 2f);
         var zc = zone.gameObject.AddComponent<BoxCollider>();
@@ -195,10 +176,9 @@ public static class Persona2CaveBuilder
         zc.size = new Vector3(30, 14, tunnelEnd + 34);
         zone.gameObject.AddComponent<CaveZone>();
 
-        // 5) Punto donde aparece el jugador
         var spawn = Child(interior, "Spawn_Interior");
         spawn.position = O + new Vector3(0, 1.1f, 2.5f);
-        spawn.rotation = Quaternion.identity; // mirando hacia +Z (hacia el fondo)
+        spawn.rotation = Quaternion.identity;
         return spawn;
     }
 
@@ -214,26 +194,23 @@ public static class Persona2CaveBuilder
         Box(room, "Pared_Der", O + new Vector3(W / 2 + 0.5f, H / 2, zc), new Vector3(1, H + 1, L + 2), stone);
         Box(room, "Pared_Fondo", O + new Vector3(0, H / 2, zStart + L + 0.5f), new Vector3(W + 2, H + 1, 1), stone);
 
-        // Pared de entrada con hueco para el túnel
         float sideW = (W - door) / 2f;
         Box(room, "Entrada_Izq", O + new Vector3(-(door / 2 + sideW / 2), H / 2, zStart - 0.5f), new Vector3(sideW + 1, H + 1, 1), stone);
         Box(room, "Entrada_Der", O + new Vector3(door / 2 + sideW / 2, H / 2, zStart - 0.5f), new Vector3(sideW + 1, H + 1, 1), stone);
         Box(room, "Entrada_Arriba", O + new Vector3(0, (doorH + H) / 2 + 0.25f, zStart - 0.5f), new Vector3(door, H - doorH + 0.5f, 1), stone);
 
-        // Rocas grandes en las orillas para que no se vea "cuadrada"
         var rocks = Child(room, "Rocas");
         for (int i = 0; i < 14; i++)
         {
             bool left = i % 2 == 0;
             float z = zStart + 2 + (L - 4) * (i / 2) / 6f;
-            float size = 1.8f + (float)rnd.NextDouble() * 1.4f;      // entre 1.8 y 3.2 m
-            float x = (left ? -1 : 1) * (W / 2 - size / 2 - 0.4f);   // pegada a la pared sin atravesarla
+            float size = 1.8f + (float)rnd.NextDouble() * 1.4f;
+            float x = (left ? -1 : 1) * (W / 2 - size / 2 - 0.4f);
             SpawnRock(P_BIG_ROCK, rocks, O + new Vector3(x, 0, z), rnd, size, new Vector3(-x, 0, 0));
         }
         SpawnRock(P_BIG_ROCK, rocks, O + new Vector3(-6, 0, zStart + L - 2f), rnd, 2.8f, new Vector3(1, 0, -1));
         SpawnRock(P_BIG_ROCK, rocks, O + new Vector3(6, 0, zStart + L - 2f), rnd, 2.8f, new Vector3(-1, 0, -1));
 
-        // Cristales que iluminan la sala
         var crystals = Child(room, "Cristales");
         Vector3[] cpos =
         {
@@ -250,7 +227,6 @@ public static class Persona2CaveBuilder
             EnsureLight(lgo, new Color(0.35f, 0.55f, 1f), 1.8f, 8f, flicker: true);
         }
 
-        // ── Portal hacia Backrooms ──
         var portal = Child(room, "Portal_Backrooms");
         portal.position = O + new Vector3(0, 0, zStart + L - 4f);
 
@@ -320,13 +296,10 @@ public static class Persona2CaveBuilder
         }
     }
 
-    // ─────────────────────────── CINEMÁTICA ───────────────────────────
-
     static void BuildCutscene(Transform root, Transform entrance, Transform spawn)
     {
         var cin = Child(root, "Cinematica");
 
-        // Dirección "hacia afuera" de la cueva = hacia el campamento
         Vector3 cave = EntranceCenter(entrance, out Bounds b);
         Vector3 camp = CampPoint();
         Vector3 dirOut = camp - cave; dirOut.y = 0;
@@ -338,7 +311,6 @@ public static class Persona2CaveBuilder
         Vector3 mouth = cave + dirOut * along;
         mouth.y = Ground(mouth);
 
-        // Trigger un poco antes de la boca
         var trig = Child(cin, "Trigger_Cinematica");
         trig.position = G(mouth + dirOut * 5f, 2f);
         trig.rotation = Quaternion.LookRotation(-dirOut);
@@ -347,7 +319,6 @@ public static class Persona2CaveBuilder
         bc.size = new Vector3(9f, 5f, 3f);
         var cs = trig.gameObject.AddComponent<CaveDiscoveryCutscene>();
 
-        // Tomas de cámara
         var tomas = Child(cin, "Tomas");
         Transform lookCave = Point(tomas, "Mira_Cueva", cave + Vector3.up * 1.5f);
         Transform lookInside = Point(tomas, "Mira_Adentro", G(mouth - dirOut * 10f, 1.4f));
@@ -382,8 +353,6 @@ public static class Persona2CaveBuilder
         cs.messageAfter = "Sigue el túnel...";
         EditorUtility.SetDirty(cs);
     }
-
-    // ─────────────────────────── AYUDANTES ───────────────────────────
 
     static Transform FindEntrance()
     {
@@ -468,11 +437,6 @@ public static class Persona2CaveBuilder
         return go;
     }
 
-    /// <summary>
-    /// Pone una roca y la ajusta para que su lado más grande mida "size" metros,
-    /// apoyada en el piso (pos.y) y centrada en pos.x/pos.z.
-    /// Así no importa si el modelo original viene gigante o diminuto.
-    /// </summary>
     static GameObject SpawnRock(string path, Transform parent, Vector3 pos, System.Random rnd, float size, Vector3 faceDir)
     {
         var go = Spawn(path, parent, pos, (float)rnd.NextDouble() * 360f, 1f);
@@ -482,12 +446,6 @@ public static class Persona2CaveBuilder
         return go;
     }
 
-    /// <summary>
-    /// Algunos modelos (los minerales del paquete Mine) son "media piedra": solo tienen
-    /// la cara de adelante. Esto calcula hacia dónde mira la parte que sí tiene caras
-    /// y gira la roca para que mire hacia faceDir (el lado hueco queda contra la pared).
-    /// Si la roca es completa (cerrada) no hace nada.
-    /// </summary>
     static void FaceShellToward(GameObject go, Vector3 faceDir)
     {
         faceDir.y = 0;
@@ -513,7 +471,7 @@ public static class Persona2CaveBuilder
             }
         }
         sum.y = 0;
-        if (area <= 0f || sum.magnitude < 0.1f * area) return; // roca completa
+        if (area <= 0f || sum.magnitude < 0.1f * area) return;
 
         float angle = Vector3.SignedAngle(sum, faceDir, Vector3.up);
         go.transform.Rotate(0f, angle, 0f, Space.World);
@@ -531,7 +489,6 @@ public static class Persona2CaveBuilder
 
         go.transform.localScale *= size / biggest;
 
-        // Recalcular y acomodar: centrado en X/Z y la base tocando el piso (un poco enterrada)
         b = rends[0].bounds;
         foreach (var r in rends) b.Encapsulate(r.bounds);
         Vector3 offset = new Vector3(floorPos.x - b.center.x, floorPos.y - b.min.y - size * 0.1f, floorPos.z - b.center.z);

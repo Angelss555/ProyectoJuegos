@@ -4,11 +4,6 @@ using UnityEngine.UI;
 using UnityEngine.SceneManagement;
 using TMPro;
 
-/// <summary>
-/// Fundido a negro, barras de cine y subtítulos.
-/// No hay que ponerlo en la escena: se crea solo la primera vez que se usa
-/// y sobrevive al cambio de escena (para hacer el fundido hacia Backrooms).
-/// </summary>
 public class ScreenFader : MonoBehaviour
 {
     private static ScreenFader instance;
@@ -18,7 +13,7 @@ public class ScreenFader : MonoBehaviour
     private RectTransform barBottom;
     private TextMeshProUGUI subtitle;
 
-    private const float BarHeight = 130f; // en resolución de referencia 1920x1080
+    private const float BarHeight = 130f;
 
     public static ScreenFader Instance
     {
@@ -49,7 +44,6 @@ public class ScreenFader : MonoBehaviour
         instance.barTop = instance.MakeBar("BarraSuperior", top: true);
         instance.barBottom = instance.MakeBar("BarraInferior", top: false);
 
-        // Subtítulo
         var subGO = new GameObject("Subtitulo", typeof(RectTransform));
         subGO.transform.SetParent(go.transform, false);
         var srt = (RectTransform)subGO.transform;
@@ -65,7 +59,6 @@ public class ScreenFader : MonoBehaviour
         instance.subtitle.text = "";
         instance.subtitle.raycastTarget = false;
 
-        // Imagen negra de fundido (encima de todo)
         var fadeGO = new GameObject("Fundido", typeof(RectTransform));
         fadeGO.transform.SetParent(go.transform, false);
         var frt = (RectTransform)fadeGO.transform;
@@ -97,7 +90,6 @@ public class ScreenFader : MonoBehaviour
         subtitle.text = string.IsNullOrEmpty(text) ? "" : text;
     }
 
-    /// <summary>Fundido: 1 = negro total, 0 = transparente.</summary>
     public IEnumerator FadeTo(float targetAlpha, float duration)
     {
         float start = fadeImage.color.a;
@@ -112,7 +104,6 @@ public class ScreenFader : MonoBehaviour
         fadeImage.color = new Color(0, 0, 0, targetAlpha);
     }
 
-    /// <summary>Muestra u oculta las barras negras de cine.</summary>
     public IEnumerator Letterbox(bool show, float duration)
     {
         float start = barTop.sizeDelta.y;
@@ -130,7 +121,6 @@ public class ScreenFader : MonoBehaviour
         barBottom.sizeDelta = new Vector2(0, target);
     }
 
-    /// <summary>Fundido a negro, carga la escena y vuelve a aparecer.</summary>
     public void LoadSceneWithFade(string sceneName, float fadeTime)
     {
         if (!IsBusy) StartCoroutine(LoadRoutine(sceneName, fadeTime));

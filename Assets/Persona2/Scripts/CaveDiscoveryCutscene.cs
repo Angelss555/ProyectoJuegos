@@ -1,12 +1,6 @@
 using System.Collections;
 using UnityEngine;
 
-/// <summary>
-/// Cinemática: el protagonista descubre la cueva.
-/// Va en un objeto con un Collider "Is Trigger" frente a la entrada de la cueva.
-/// Al entrar el jugador: barras de cine, la cámara recorre las tomas (con subtítulos),
-/// fundido a negro y el jugador aparece dentro de la cueva (teleportTarget).
-/// </summary>
 [RequireComponent(typeof(Collider))]
 public class CaveDiscoveryCutscene : MonoBehaviour
 {
@@ -63,7 +57,6 @@ public class CaveDiscoveryCutscene : MonoBehaviour
 
         PlayerControlLock.SetLocked(player, true);
 
-        // Cámara de la cinemática (copia los ajustes de la del jugador)
         var camGO = new GameObject("CamaraCinematica");
         var cineCam = camGO.AddComponent<Camera>();
         if (playerCam != null)
@@ -91,7 +84,6 @@ public class CaveDiscoveryCutscene : MonoBehaviour
 
         if (!string.IsNullOrEmpty(loadSceneInstead))
         {
-            // Pasar a otra escena (el fader sobrevive y hace el fundido)
             fader.LoadSceneWithFade(loadSceneInstead, fadeTime);
             yield break;
         }

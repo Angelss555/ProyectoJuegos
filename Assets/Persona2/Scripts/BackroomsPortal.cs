@@ -1,11 +1,6 @@
 using System.Collections;
 using UnityEngine;
 
-/// <summary>
-/// Teleporter hacia la escena de Backrooms.
-/// Va en un objeto con un Collider "Is Trigger". Al entrar el jugador hace
-/// fundido a negro y carga la escena. La escena debe estar en File > Build Settings.
-/// </summary>
 [RequireComponent(typeof(Collider))]
 public class BackroomsPortal : MonoBehaviour
 {

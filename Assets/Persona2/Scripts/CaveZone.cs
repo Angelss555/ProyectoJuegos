@@ -1,10 +1,5 @@
 using UnityEngine;
 
-/// <summary>
-/// Zona de la cueva: mientras el jugador está adentro activa niebla oscura
-/// y baja la luz ambiental. Al salir lo deja todo como estaba.
-/// Va en un objeto con un Box Collider "Is Trigger" que cubra el interior.
-/// </summary>
 [RequireComponent(typeof(Collider))]
 public class CaveZone : MonoBehaviour
 {
