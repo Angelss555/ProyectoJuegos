@@ -157,8 +157,8 @@ public static class Persona2CaveBuilder
 
         // Tapa del inicio (detrás de donde aparece el jugador)
         Box(interior, "Pared_Inicio", O + new Vector3(0, 2.5f, -0.3f), new Vector3(8, 7, 0.6f), stone);
-        SpawnRock(P_ROCK1, interior, O + new Vector3(-1.4f, 0, 0.6f), rnd, 1f);
-        SpawnRock(P_ROCK2, interior, O + new Vector3(1.4f, 0, 0.7f), rnd, 1f);
+        SpawnRock(P_ROCK1, interior, O + new Vector3(-1.1f, 0, 0.8f), rnd, 1.1f, Vector3.forward);
+        SpawnRock(P_ROCK2, interior, O + new Vector3(1.1f, 0, 0.9f), rnd, 1.1f, Vector3.forward);
 
         // 2) Utilería del túnel
         var props = Child(interior, "Utileria");
@@ -170,7 +170,8 @@ public static class Persona2CaveBuilder
         for (float z = 9; z < tunnelEnd - 2; z += 4.5f)
         {
             float side = rnd.NextDouble() > 0.5 ? 1f : -1f;
-            SpawnRock(ores[rnd.Next(ores.Length)], props, O + new Vector3(1.45f * side, 0, z), rnd, 0.8f);
+            // mirando hacia el centro del túnel: el lado hueco queda contra la pared
+            SpawnRock(ores[rnd.Next(ores.Length)], props, O + new Vector3(1.3f * side, 0, z), rnd, 0.7f, new Vector3(-side, 0, 0));
         }
 
         // Faroles colgados cada 10 m, alternando lado
@@ -225,11 +226,12 @@ public static class Persona2CaveBuilder
         {
             bool left = i % 2 == 0;
             float z = zStart + 2 + (L - 4) * (i / 2) / 6f;
-            float x = (left ? -1 : 1) * (W / 2 - 1.2f);
-            SpawnRock(P_BIG_ROCK, rocks, O + new Vector3(x, 0, z), rnd, 1.6f + (float)rnd.NextDouble() * 1.4f);
+            float size = 1.8f + (float)rnd.NextDouble() * 1.4f;      // entre 1.8 y 3.2 m
+            float x = (left ? -1 : 1) * (W / 2 - size / 2 - 0.4f);   // pegada a la pared sin atravesarla
+            SpawnRock(P_BIG_ROCK, rocks, O + new Vector3(x, 0, z), rnd, size, new Vector3(-x, 0, 0));
         }
-        SpawnRock(P_BIG_ROCK, rocks, O + new Vector3(-6, 0, zStart + L - 1.5f), rnd, 2.5f);
-        SpawnRock(P_BIG_ROCK, rocks, O + new Vector3(6, 0, zStart + L - 1.5f), rnd, 2.5f);
+        SpawnRock(P_BIG_ROCK, rocks, O + new Vector3(-6, 0, zStart + L - 2f), rnd, 2.8f, new Vector3(1, 0, -1));
+        SpawnRock(P_BIG_ROCK, rocks, O + new Vector3(6, 0, zStart + L - 2f), rnd, 2.8f, new Vector3(-1, 0, -1));
 
         // Cristales que iluminan la sala
         var crystals = Child(room, "Cristales");
@@ -240,7 +242,8 @@ public static class Persona2CaveBuilder
         };
         foreach (var p in cpos)
         {
-            var c = Spawn(P_CRYSTAL, crystals, O + p, (float)rnd.NextDouble() * 360f, 1.5f);
+            var c = Spawn(P_CRYSTAL, crystals, O + p, (float)rnd.NextDouble() * 360f, 1f);
+            FitToSize(c, 1.3f, O + p);
             var lgo = new GameObject("Luz_Cristal");
             lgo.transform.SetParent(c.transform, false);
             lgo.transform.localPosition = new Vector3(0, 1f, 0);
@@ -465,11 +468,74 @@ public static class Persona2CaveBuilder
         return go;
     }
 
-    static GameObject SpawnRock(string path, Transform parent, Vector3 pos, System.Random rnd, float scale)
+    /// <summary>
+    /// Pone una roca y la ajusta para que su lado más grande mida "size" metros,
+    /// apoyada en el piso (pos.y) y centrada en pos.x/pos.z.
+    /// Así no importa si el modelo original viene gigante o diminuto.
+    /// </summary>
+    static GameObject SpawnRock(string path, Transform parent, Vector3 pos, System.Random rnd, float size, Vector3 faceDir)
     {
-        var go = Spawn(path, parent, pos, (float)rnd.NextDouble() * 360f, scale);
+        var go = Spawn(path, parent, pos, (float)rnd.NextDouble() * 360f, 1f);
+        FaceShellToward(go, faceDir);
+        FitToSize(go, size, pos);
         if (go.GetComponentInChildren<Collider>() == null) AddMeshColliders(go);
         return go;
+    }
+
+    /// <summary>
+    /// Algunos modelos (los minerales del paquete Mine) son "media piedra": solo tienen
+    /// la cara de adelante. Esto calcula hacia dónde mira la parte que sí tiene caras
+    /// y gira la roca para que mire hacia faceDir (el lado hueco queda contra la pared).
+    /// Si la roca es completa (cerrada) no hace nada.
+    /// </summary>
+    static void FaceShellToward(GameObject go, Vector3 faceDir)
+    {
+        faceDir.y = 0;
+        if (faceDir.sqrMagnitude < 0.0001f) return;
+
+        Vector3 sum = Vector3.zero;
+        float area = 0f;
+        foreach (var mf in go.GetComponentsInChildren<MeshFilter>())
+        {
+            var mesh = mf.sharedMesh;
+            if (mesh == null) continue;
+            var v = mesh.vertices;
+            var tris = mesh.triangles;
+            var tr = mf.transform;
+            for (int i = 0; i + 2 < tris.Length; i += 3)
+            {
+                Vector3 a = tr.TransformPoint(v[tris[i]]);
+                Vector3 b = tr.TransformPoint(v[tris[i + 1]]);
+                Vector3 c = tr.TransformPoint(v[tris[i + 2]]);
+                Vector3 n = Vector3.Cross(b - a, c - a);
+                sum += n;
+                area += n.magnitude;
+            }
+        }
+        sum.y = 0;
+        if (area <= 0f || sum.magnitude < 0.1f * area) return; // roca completa
+
+        float angle = Vector3.SignedAngle(sum, faceDir, Vector3.up);
+        go.transform.Rotate(0f, angle, 0f, Space.World);
+    }
+
+    static void FitToSize(GameObject go, float size, Vector3 floorPos)
+    {
+        var rends = go.GetComponentsInChildren<Renderer>();
+        if (rends.Length == 0) return;
+
+        Bounds b = rends[0].bounds;
+        foreach (var r in rends) b.Encapsulate(r.bounds);
+        float biggest = Mathf.Max(b.size.x, Mathf.Max(b.size.y, b.size.z));
+        if (biggest < 0.0001f) return;
+
+        go.transform.localScale *= size / biggest;
+
+        // Recalcular y acomodar: centrado en X/Z y la base tocando el piso (un poco enterrada)
+        b = rends[0].bounds;
+        foreach (var r in rends) b.Encapsulate(r.bounds);
+        Vector3 offset = new Vector3(floorPos.x - b.center.x, floorPos.y - b.min.y - size * 0.1f, floorPos.z - b.center.z);
+        go.transform.position += offset;
     }
 
     static void AddMeshColliders(GameObject go)
