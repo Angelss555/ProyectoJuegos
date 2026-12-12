@@ -9,6 +9,9 @@ public class JugadorFPS : MonoBehaviour
     public float gravedad = -15f;
     public bool puedeCaminar = true;
 
+    [Header("Sonido de Pasos")]
+    public AudioSource audioPasos;
+
     [Header("Cámara y Sacudida")]
     public Transform camaraJugador;
     public float sensibilidadMouse = 2f;
@@ -36,9 +39,12 @@ public class JugadorFPS : MonoBehaviour
     {
         ProcesarCamaraYSacudida();
 
-        if (!controller.enabled) return;
+        if (!controller.enabled)
+        {
+            if (audioPasos != null && audioPasos.isPlaying) audioPasos.Stop();
+            return;
+        }
 
-        // 1. Procesar retroceso por golpe (Knockback)
         if (knockbackVelocity.sqrMagnitude > 0.001f)
         {
             controller.Move(knockbackVelocity * Time.deltaTime);
@@ -49,9 +55,12 @@ public class JugadorFPS : MonoBehaviour
             knockbackVelocity = Vector3.zero;
         }
 
-        if (!puedeCaminar) return;
+        if (!puedeCaminar)
+        {
+            if (audioPasos != null && audioPasos.isPlaying) audioPasos.Stop();
+            return;
+        }
 
-        // 2. Movimiento normal del jugador
         float moverX = Input.GetAxis("Horizontal");
         float moverZ = Input.GetAxis("Vertical");
         float velocidadActual = Input.GetKey(KeyCode.LeftShift) ? velocidadCorrer : velocidadCaminar;
@@ -66,11 +75,25 @@ public class JugadorFPS : MonoBehaviour
         movimiento.y = velocidadY;
 
         controller.Move(movimiento * Time.deltaTime);
+
+        if (audioPasos != null)
+        {
+            bool caminando = controller.isGrounded && (Mathf.Abs(moverX) > 0.1f || Mathf.Abs(moverZ) > 0.1f);
+            if (caminando)
+            {
+                if (!audioPasos.isPlaying) audioPasos.Play();
+                audioPasos.pitch = Input.GetKey(KeyCode.LeftShift) ? 1.45f : 1.0f;
+            }
+            else if (audioPasos.isPlaying)
+            {
+                audioPasos.Stop();
+            }
+        }
     }
 
     void ProcesarCamaraYSacudida()
     {
-        if (!puedeCaminar && rotacionX >= 65f) return; // Bloquea giro si está desmayado en el piso
+        if (!puedeCaminar && rotacionX >= 65f) return;
 
         float mouseX = Input.GetAxis("Mouse X") * sensibilidadMouse;
         float mouseY = Input.GetAxis("Mouse Y") * sensibilidadMouse;

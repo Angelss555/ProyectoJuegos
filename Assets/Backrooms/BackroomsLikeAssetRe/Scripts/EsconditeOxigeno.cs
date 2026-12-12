@@ -9,6 +9,10 @@ public class EsconditeOxigeno : MonoBehaviour
     public Slider barraCO2UI;
     public GameObject textoPresionaE;
 
+    [Header("Sonidos")]
+    public AudioSource audioEfectos;
+    public AudioClip sonidoCasillero;
+
     [Header("Efecto Translúcido al Esconderse")]
     public Material materialTranslucido;
     private Material materialOriginalCasillero;
@@ -17,7 +21,7 @@ public class EsconditeOxigeno : MonoBehaviour
     [Header("Configuración de Oxígeno, CO2 y Asfixia")]
     public float oxigenoMaximo = 18f;
     public float distanciaInteraccion = 2.5f;
-    public float dañoAsfixiaPorSegundo = 40f; // Baja los 100 de vida en 2.5 segundos sin aire
+    public float dañoAsfixiaPorSegundo = 40f;
     private float oxigenoActual;
     private float tiempoEncerrado = 0f;
     private float acumuladorDaño = 0f;
@@ -44,7 +48,6 @@ public class EsconditeOxigeno : MonoBehaviour
 
     void Update()
     {
-        // Si ya murió, detiene el control de escondite
         if (sistemaSalud != null && sistemaSalud.vidaActual <= 0) return;
 
         if (!estaEscondido)
@@ -58,7 +61,6 @@ public class EsconditeOxigeno : MonoBehaviour
         }
         else
         {
-            // Puedes salir manualmente con E mientras sigas vivo
             if (Input.GetKeyDown(KeyCode.E))
             {
                 SalirDelEscondite();
@@ -72,7 +74,6 @@ public class EsconditeOxigeno : MonoBehaviour
             if (barraOxigenoUI != null) barraOxigenoUI.value = porcentajeOxigeno;
             if (barraCO2UI != null) barraCO2UI.value = 1f - porcentajeOxigeno;
 
-            // Se queda adentro perdiendo vida por el CO2 hasta morir
             if (oxigenoActual <= 0f)
             {
                 AplicarDañoAsfixia();
@@ -130,6 +131,8 @@ public class EsconditeOxigeno : MonoBehaviour
         tiempoEncerrado = 0f;
         acumuladorDaño = 0f;
 
+        if (audioEfectos != null && sonidoCasillero != null) audioEfectos.PlayOneShot(sonidoCasillero);
+
         Transform punto = casilleroCercano.transform.Find("Punto_Interior");
         Transform destino = (punto != null) ? punto : casilleroCercano.transform;
 
@@ -157,6 +160,8 @@ public class EsconditeOxigeno : MonoBehaviour
     {
         transform.position = posicionAnterior;
         tiempoEncerrado = 0f;
+
+        if (audioEfectos != null && sonidoCasillero != null) audioEfectos.PlayOneShot(sonidoCasillero);
 
         if (controller != null) controller.enabled = true;
         if (scriptMovimiento != null) scriptMovimiento.puedeCaminar = true;

@@ -1,4 +1,6 @@
+using System.Collections;
 using UnityEngine;
+using UnityEngine.UI;
 using UnityEngine.SceneManagement;
 using TMPro;
 
@@ -10,14 +12,23 @@ public class MisionEscape : MonoBehaviour
     public float distanciaRecoger = 2.5f;
     private bool llaveActivada = false;
     private bool tieneLlave = false;
+    private bool escapando = false;
 
     [Header("Interfaz UI y Cámara")]
     public Transform camaraJugador;
     public TMP_Text textoHojasUI;
     public GameObject textoAvisoRecoger;
+    public Image pantallaNegraFade;
+
+    [Header("Sonidos")]
+    public AudioSource audioEfectos;
+    public AudioClip sonidoRecogerHoja;
+    public AudioClip sonidoAgarrarLlave;
+    public AudioClip sonidoAbrirPuertaFinal;
 
     [Header("Referencias de Escena")]
     public GameObject objetoLlave;
+    public string nombreEscenaSiguiente = "TEMPLO";
 
     void Start()
     {
@@ -35,13 +46,14 @@ public class MisionEscape : MonoBehaviour
 
     void Update()
     {
+        if (escapando) return;
+
         RevisarMiradaEnHoja();
         RevisarLlaveYSalida();
     }
 
     void RevisarMiradaEnHoja()
     {
-        // Si ya juntaste las 3 hojas o ya salió la llave, apaga el aviso de recoger
         if (hojasRecolectadas >= hojasNecesarias || llaveActivada || camaraJugador == null)
         {
             if (textoAvisoRecoger != null && textoAvisoRecoger.activeSelf)
@@ -70,6 +82,7 @@ public class MisionEscape : MonoBehaviour
         if (hojaMirada != null && Input.GetKeyDown(KeyCode.E))
         {
             hojasRecolectadas++;
+            if (audioEfectos != null && sonidoRecogerHoja != null) audioEfectos.PlayOneShot(sonidoRecogerHoja);
             Destroy(hojaMirada);
             ActualizarTextoUI();
 
@@ -92,6 +105,7 @@ public class MisionEscape : MonoBehaviour
             if (Vector3.Distance(transform.position, objetoLlave.transform.position) <= distanciaRecoger)
             {
                 tieneLlave = true;
+                if (audioEfectos != null && sonidoAgarrarLlave != null) audioEfectos.PlayOneShot(sonidoAgarrarLlave);
                 objetoLlave.SetActive(false);
                 if (textoHojasUI != null)
                 {
@@ -107,7 +121,7 @@ public class MisionEscape : MonoBehaviour
             {
                 if (Vector3.Distance(transform.position, salida.transform.position) <= distanciaRecoger + 1f)
                 {
-                    GanarPartida();
+                    StartCoroutine(SecuenciaEscapeFinal());
                     break;
                 }
             }
@@ -122,7 +136,6 @@ public class MisionEscape : MonoBehaviour
         }
     }
 
-    // Al juntar las 3 hojas, NO aparece la llave todavía: te pide sobrevivir hasta los 5:00
     void CompletarFaseHojas()
     {
         if (textoHojasUI != null)
@@ -131,7 +144,6 @@ public class MisionEscape : MonoBehaviour
         }
     }
 
-    // Se llama automáticamente desde NextbotAI cuando el reloj llega a 05:00
     public void ActivarLlavePorTiempo()
     {
         if (llaveActivada) return;
@@ -148,8 +160,30 @@ public class MisionEscape : MonoBehaviour
         }
     }
 
-    void GanarPartida()
+    IEnumerator SecuenciaEscapeFinal()
     {
-        Debug.Log("¡Felicidades sobreviviste y escapaste de los Backrooms!");
+        escapando = true;
+        if (audioEfectos != null && sonidoAbrirPuertaFinal != null) audioEfectos.PlayOneShot(sonidoAbrirPuertaFinal);
+
+        JugadorFPS fps = GetComponent<JugadorFPS>();
+        if (fps != null) fps.puedeCaminar = false;
+
+        if (pantallaNegraFade != null)
+        {
+            float duracion = 2f;
+            float tiempo = 0f;
+            Color c = pantallaNegraFade.color;
+            while (tiempo < duracion)
+            {
+                tiempo += Time.deltaTime;
+                c.a = Mathf.Clamp01(tiempo / duracion);
+                pantallaNegraFade.color = c;
+                yield return null;
+            }
+        }
+
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+        SceneManager.LoadScene(nombreEscenaSiguiente);
     }
 }
