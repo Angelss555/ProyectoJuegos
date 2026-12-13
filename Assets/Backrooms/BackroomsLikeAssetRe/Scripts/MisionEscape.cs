@@ -19,6 +19,7 @@ public class MisionEscape : MonoBehaviour
     public TMP_Text textoHojasUI;
     public GameObject textoAvisoRecoger;
     public Image pantallaNegraFade;
+    public GameObject textoFinalCaida;
 
     [Header("Sonidos")]
     public AudioSource audioEfectos;
@@ -41,6 +42,10 @@ public class MisionEscape : MonoBehaviour
         if (textoAvisoRecoger != null)
         {
             textoAvisoRecoger.SetActive(false);
+        }
+        if (textoFinalCaida != null)
+        {
+            textoFinalCaida.SetActive(false);
         }
     }
 
@@ -170,7 +175,7 @@ public class MisionEscape : MonoBehaviour
 
         if (pantallaNegraFade != null)
         {
-            float duracion = 2f;
+            float duracion = 1.5f;
             float tiempo = 0f;
             Color c = pantallaNegraFade.color;
             while (tiempo < duracion)
@@ -181,6 +186,12 @@ public class MisionEscape : MonoBehaviour
                 yield return null;
             }
         }
+
+        if (textoFinalCaida != null)
+        {
+            textoFinalCaida.SetActive(true);
+        }
+        yield return new WaitForSeconds(3.5f);
 
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
