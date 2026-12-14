@@ -19,5 +19,8 @@ EditorBuildSettings:
     guid: 8d4fc16d8a58c084a80c25557c6e62a8
   - enabled: 1
     path: Assets/Scenes/TEMPLO.unity
-    guid: 45f26990510069946a8fca0a35e7f5c0
+    guid: cb4411fb14bda0d4bb4af38a61994be2
+  - enabled: 1
+    path: Assets/Scenes/DIMENSION_JEFE.unity
+    guid: 45d87360f9b8c26478aeeb909acc56d4
   m_configObjects: {}
