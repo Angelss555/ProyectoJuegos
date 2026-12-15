@@ -95,7 +95,7 @@ public class MisionTiendaAcampar : MonoBehaviour
         if (textoFinalDormirUI != null)
         {
             textoFinalDormirUI.gameObject.SetActive(true);
-            textoFinalDormirUI.text = "Armé la tienda y me dormí un buen tiempo hasta que me despertó por una razón...";
+            textoFinalDormirUI.text = "Armé la tienda y me dormí un buen tiempo hasta que me desperté sin ninguna razón...";
         }
 
         yield return new WaitForSeconds(4.0f);

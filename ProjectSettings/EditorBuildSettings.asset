@@ -23,4 +23,7 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/DIMENSION_JEFE.unity
     guid: 45d87360f9b8c26478aeeb909acc56d4
+  - enabled: 1
+    path: Assets/Scenes/P5_FINAL.unity
+    guid: 5a6fe300000c9294a8b590b68431f97f
   m_configObjects: {}
